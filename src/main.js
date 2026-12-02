@@ -1,7 +1,7 @@
 import './style.css';
 import { StepViewer } from './viewer.js';
-import runtimeAsset from '@tx-code/occt-js/dist/occt-js.js?url';
-import wasmAsset from '@tx-code/occt-js/dist/occt-js.wasm?url';
+import workerAsset from './step-worker.js?worker&url';
+import wasmAsset from 'occt-wasm/dist/occt-wasm.wasm?url';
 
 const byId = (id) => document.getElementById(id);
 const fileInput = byId('file-input');
@@ -129,16 +129,13 @@ function decodeOfflineAsset(name) {
 function parserAssetUrls() {
   if (!byId('offline-worker')) {
     return {
-      runtimeUrl: new URL(runtimeAsset, location.href).href,
       wasmUrl: new URL(wasmAsset, location.href).href,
-      workerUrl: new URL('step-worker.js', assetRoot),
+      workerUrl: new URL(workerAsset, location.href),
     };
   }
 
   return {
-    workerUrl: URL.createObjectURL(new Blob(
-      [decodeOfflineAsset('runtime'), ';\n', decodeOfflineAsset('worker')], { type: 'text/javascript' },
-    )),
+    workerUrl: URL.createObjectURL(new Blob([decodeOfflineAsset('worker')], { type: 'text/javascript' })),
     wasmBinary: decodeOfflineAsset('wasm'),
   };
 }
@@ -147,7 +144,7 @@ async function parseFile(readBytes, signal) {
   const buffer = await readBytes(signal);
   signal.throwIfAborted();
   const { workerUrl, ...parserOptions } = parserAssets ??= parserAssetUrls();
-  const worker = new Worker(workerUrl);
+  const worker = new Worker(workerUrl, { type: import.meta.env.DEV ? 'module' : 'classic' });
   let abort;
   try {
     return await new Promise((resolve, reject) => {

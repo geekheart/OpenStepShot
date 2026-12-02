@@ -20,7 +20,7 @@
 | JPG | 使用白色或深色背景，质量可调 |
 | 尺寸 | 横向、竖向、方形、4K 和自定义宽高。单边上限由浏览器图形能力决定，最高为 4096 px |
 
-需要支持 WebGL 2 和 WebAssembly 的现代浏览器。页面通过 Web Worker 读取本机选择的 STEP，渲染和导出也在浏览器完成。访问网站时，网络请求用于获取静态页面、解析器和可选的公开示例。
+浏览器需支持 WebGL 2、WebAssembly SIMD、尾调用和异常处理。页面在 Web Worker 中读取 STEP 装配结构，逐个零件生成网格，重复安装的零件共用几何数据。渲染和导出也在浏览器完成。访问网站时，网络请求用于获取静态页面、解析器和可选的公开示例。[解析器的浏览器兼容范围](https://github.com/andymai/occt-wasm/blob/v5.23.1/README.md#browser-compatibility)
 
 ## 本地开发
 
@@ -37,6 +37,12 @@ npm run dev -- --host 127.0.0.1
 npm run build
 npm run check:pages
 npm run preview -- --host 127.0.0.1
+```
+
+构建也会在项目根目录生成可直接用浏览器打开的离线版 `index.html`。默认检查核对内置示例的 11 种显式颜色，检查控制器顶面和其余各面的颜色分配，并验证 10 个引脚是否共用网格且保持 2.54 mm 间距。以下命令可以用自己的 STEP 文件验证同一套解析流程，发布目录只收录内置示例。
+
+```sh
+npm run check:pages -- --model "/path/to/assembly.step"
 ```
 
 ## GitHub Pages
@@ -59,8 +65,8 @@ Fork 或新仓库需要在 **Settings → Pages → Build and deployment** 里�
 | 路径 | 用途 |
 | --- | --- |
 | [`src/`](src/) | 页面、文件与导出交互、Three.js 预览 |
-| [`public/step-worker.js`](public/step-worker.js) | 在 Worker 中运行 OCCT.js，解析 STEP 几何和颜色 |
+| [`src/step-worker.js`](src/step-worker.js) | 在 Worker 中用 Open CASCADE 解析 STEP 装配、几何和颜色 |
 | [`public/examples/`](public/examples/) | 用于试用和核验的合成模型 |
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | 构建检查与 GitHub Pages 发布 |
 
-操作流程参考 [OpenPinMap](https://github.com/geekheart/OpenPinMap)。模型解析使用 [OCCT.js](https://github.com/tx-code/occt-js)，渲染使用 [Three.js](https://threejs.org/)。
+操作流程参考 [OpenPinMap](https://github.com/geekheart/OpenPinMap)。模型解析使用 [occt-wasm](https://github.com/andymai/occt-wasm)，渲染使用 [Three.js](https://threejs.org/)。

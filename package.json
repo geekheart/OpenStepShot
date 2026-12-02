@@ -10,7 +10,7 @@
     "check:pages": "node scripts/check-pages.mjs"
   },
   "dependencies": {
-    "@tx-code/occt-js": "0.1.7",
+    "occt-wasm": "5.23.1",
     "three": "0.180.0"
   },
   "devDependencies": {

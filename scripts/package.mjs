@@ -8,27 +8,26 @@ const styles = app.match(/<link\b[^>]*rel="stylesheet"[^>]*\bhref="\.\/([^"]+)"[
 if (!scripts || !styles) throw new Error('Cannot find the built application script and stylesheet.');
 
 const files = await readdir(assets);
-const parser = files.find((name) => /^occt-js-.*\.js$/.test(name));
-const wasm = files.find((name) => /^occt-js-.*\.wasm$/.test(name));
-if (!parser || !wasm) throw new Error('Cannot find the built STEP parser assets.');
+const workerFile = files.find((name) => /^step-worker-.*\.js$/.test(name));
+const wasm = files.find((name) => /^occt-wasm-.*\.wasm$/.test(name));
+if (!workerFile || !wasm) throw new Error('Cannot find the built STEP parser assets.');
 
-const [js, css, worker, runtime, binary, example] = await Promise.all([
+const [js, css, worker, binary, example] = await Promise.all([
   readFile(new URL(scripts[1], dist), 'utf8'),
   readFile(new URL(styles[1], dist), 'utf8'),
-  readFile(new URL('step-worker.js', dist), 'base64'),
-  readFile(new URL(parser, assets), 'base64'),
+  readFile(new URL(workerFile, assets), 'base64'),
   readFile(new URL(wasm, assets), 'base64'),
   readFile(new URL('examples/sample-module.step', dist), 'base64'),
 ]);
 
 const licenses = [
   ['three/LICENSE', 'three.txt'],
-  ['@tx-code/occt-js/LICENSE', 'occt-js.txt'],
+  ...['LICENSE-MIT', 'LICENSE-APACHE', 'LICENSE_LGPL_21.txt', 'OCCT_LGPL_EXCEPTION.txt',
+    'LICENSE_RAPIDJSON.txt', 'SOURCE.txt'].map((name) => ['occt-wasm/' + name, name]),
 ];
 const licenseDirectory = new URL('licenses/', dist);
 const sources = `Three.js (MIT): https://github.com/mrdoob/three.js/tree/r180
-@tx-code/occt-js (LGPL-2.1): https://github.com/tx-code/occt-js
-Open CASCADE Technology (LGPL-2.1 with exception): https://github.com/Open-Cascade-SAS/OCCT/tree/V7_9_3
+occt-wasm (MIT OR Apache-2.0), Open CASCADE Technology (LGPL-2.1 with exception), RapidJSON (MIT): see SOURCE.txt
 `;
 await mkdir(licenseDirectory, { recursive: true });
 const notices = await Promise.all(licenses.map(async ([path, name]) => {
@@ -38,7 +37,7 @@ const notices = await Promise.all(licenses.map(async ([path, name]) => {
 }));
 await writeFile(new URL('sources.txt', licenseDirectory), sources);
 
-const payload = Object.entries({ worker, runtime, wasm: binary, example }).map(([name, data]) =>
+const payload = Object.entries({ worker, wasm: binary, example }).map(([name, data]) =>
   `<script type="application/octet-stream" id="offline-${name}">${data}</script>`).join('\n');
 const licenseData = [sources, ...notices].join('\n\n').replaceAll('</script', '<\\/script');
 const inlineScript = js.replace(/<\/script/gi, '<\\/script');
